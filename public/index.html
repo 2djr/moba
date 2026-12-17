@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>협곡 전투 5v5</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 첫 화면 -->
+<section id="home" class="screen center">
+  <div class="card">
+    <h1>⚔️ 협곡 전투 5v5</h1>
+    <p class="muted">친구들과 팀을 짜서 상대 넥서스를 부수세요!</p>
+    <label>닉네임 <input id="nick" maxlength="12" placeholder="이름을 입력하세요"></label>
+    <div class="row">
+      <button id="btnCreate" class="primary">새 방 만들기</button>
+    </div>
+    <div class="row">
+      <input id="codeInput" maxlength="4" inputmode="numeric" placeholder="방 코드 4자리">
+      <button id="btnJoin">코드로 입장</button>
+    </div>
+    <p id="homeErr" class="err"></p>
+    <details class="help">
+      <summary>조작법</summary>
+      <ul>
+        <li><b>마우스 클릭(왼쪽/오른쪽)</b>: 이동 · 적을 클릭하면 공격</li>
+        <li><b>Q W E R</b>: 마우스 방향으로 스킬 사용 · <b>Ctrl+Q/W/E/R</b> 또는 <b>+</b> 버튼: 스킬 레벨업</li>
+        <li><b>D</b>: 점멸 · <b>F</b>: 회복 · <b>1</b>: 체력 물약 · <b>B</b>: 귀환(8초)</li>
+        <li><b>P</b>: 상점(우물에서만 구매) · <b>Tab</b>: 점수판 · <b>S</b>: 정지</li>
+        <li><b>Space</b>: 내 영웅으로 화면 이동 · <b>Y</b>: 화면 고정 켜기/끄기 · <b>Enter</b>: 채팅</li>
+        <li>미니맵 왼쪽 클릭: 화면 이동 · 오른쪽 클릭: 그곳으로 이동</li>
+      </ul>
+    </details>
+    <button id="btnAdmin" class="link">관리자</button>
+  </div>
+</section>
+
+<!-- 방 로비 -->
+<section id="lobby" class="screen hidden">
+  <div class="lobbyTop">
+    <div>
+      <div class="muted">방 코드</div>
+      <div id="roomCode" class="roomCode">----</div>
+      <div class="muted">친구에게 이 코드를 알려주세요</div>
+    </div>
+    <div id="lobbyBanner" class="banner hidden"></div>
+    <button id="btnLeave">방 나가기</button>
+  </div>
+  <div class="teams">
+    <div class="team blue"><h2>파랑팀</h2><ul id="team0"></ul><button data-team="0" class="joinTeam">파랑팀 참가</button></div>
+    <div class="team spec"><h2>대기</h2><ul id="teamN"></ul><button data-team="null" class="joinTeam">대기석으로</button></div>
+    <div class="team red"><h2>빨강팀</h2><ul id="team1"></ul><button data-team="1" class="joinTeam">빨강팀 참가</button></div>
+  </div>
+  <h3>영웅 선택</h3>
+  <div id="heroGrid" class="heroGrid"></div>
+  <div id="hostBox" class="hostBox">
+    <label><input type="checkbox" id="optBots"> 빈 자리는 봇으로 채우기</label>
+    <label>봇 난이도 <select id="optDiff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
+    <button id="btnStart" class="primary">게임 시작</button>
+  </div>
+  <p id="hostNote" class="muted"></p>
+  <div class="lobbyChat"><div id="lobbyChatLog" class="chatLog"></div><input id="lobbyChatInput" maxlength="100" placeholder="채팅 입력 후 Enter"></div>
+</section>
+
+<!-- 게임 -->
+<section id="game" class="screen hidden">
+  <canvas id="view"></canvas>
+  <div id="topbar"><span class="b" id="scoreB">0</span><span id="clock">0:00</span><span class="r" id="scoreR">0</span><span id="objInfo"></span></div>
+  <div id="killfeed"></div>
+  <div id="chatBox"><div id="chatLog" class="chatLog"></div><input id="chatInput" class="hidden" maxlength="100" placeholder="Enter로 전송"></div>
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div id="hud">
+    <div id="portrait"><div id="pIcon"></div><div id="pLevel">1</div></div>
+    <div id="hudMain">
+      <div id="skills"></div>
+      <div class="bar hp"><div id="hpFill"></div><span id="hpText"></span></div>
+      <div class="bar mp"><div id="mpFill"></div><span id="mpText"></span></div>
+      <div class="bar xp"><div id="xpFill"></div></div>
+    </div>
+    <div id="hudSide">
+      <div id="items"></div>
+      <div id="goldLine">💰 <span id="gold">0</span> <button id="btnShop">상점 (P)</button></div>
+      <div id="stats"></div>
+    </div>
+  </div>
+  <div id="recallBar" class="hidden">귀환 중... <span id="recallT"></span></div>
+  <div id="deadOverlay" class="hidden"></div>
+  <div id="shop" class="modal hidden">
+    <div class="modalHead"><b>상점</b> <span id="shopNote" class="muted"></span><button class="close" data-close="shop">✕</button></div>
+    <div id="shopGrid"></div>
+    <p class="muted">아이템을 클릭하면 구매 · 내 아이템 칸을 우클릭하면 70% 가격에 판매</p>
+  </div>
+  <div id="board" class="modal hidden"></div>
+  <div id="endScreen" class="modal hidden"></div>
+  <div id="specBar" class="hidden">관전 모드 <button id="btnUnwatch">관전 끝내기</button></div>
+  <div id="tooltip" class="hidden"></div>
+</section>
+
+<!-- 관리자 -->
+<section id="admin" class="screen hidden">
+  <div class="adminHead">
+    <h1>관리자 모드</h1>
+    <button id="btnAdminBack">처음 화면으로</button>
+  </div>
+  <div id="adminLogin" class="card">
+    <label>관리자 비밀번호 <input id="adminPw" type="password" inputmode="numeric"></label>
+    <button id="btnAdminLogin" class="primary">로그인</button>
+    <p id="adminErr" class="err"></p>
+  </div>
+  <div id="adminPanel" class="hidden">
+    <div class="card wide">
+      <h3>전체 설정</h3>
+      <label><input type="checkbox" id="admLock"> 새 방 만들기 막기</label>
+      <div class="settingsForm" id="admDefaults"></div>
+      <button id="btnSaveDefaults">새 방 기본값 저장</button>
+    </div>
+    <div id="adminRooms"></div>
+  </div>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="client.js"></script>
+</body>
+</html>

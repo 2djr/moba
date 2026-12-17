@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: school-moba
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: ADMIN_PASSWORD
+        value: "6878"
+      - key: NODE_VERSION
+        value: "22"
